@@ -1,0 +1,48 @@
+======================================
+  BIDMAS Detective: Code Breaker
+  HOW TO RUN
+======================================
+
+STEP 1 — Make sure Python is installed
+  Download from: https://python.org/downloads
+  IMPORTANT: Tick "Add Python to PATH" during install
+
+STEP 2 — Double-click RUN_GAME.bat
+  This installs Flask and starts the server automatically.
+
+STEP 3 — Open your browser
+  Go to: http://127.0.0.1:5000
+
+STEP 4 — Create an account and play!
+
+======================================
+  FOLDER STRUCTURE (do not move files)
+======================================
+
+BIDMAS_Detective/
+├── app.py                  ← Python server
+├── RUN_GAME.bat            ← Double-click to start
+├── requirements.txt
+├── HOW_TO_RUN.txt          ← This file
+├── templates/
+│   ├── login.html
+│   ├── game.html
+│   └── leaderboard.html
+└── static/
+    └── style.css
+
+======================================
+  IF YOU GET AN ERROR
+======================================
+
+Error: "python is not recognized"
+→ Reinstall Python and tick "Add Python to PATH"
+
+Error: "TemplateNotFound: login.html"  
+→ You moved files out of their folders. Keep the
+  folder structure exactly as shown above.
+
+Error: "Address already in use"
+→ Port 5000 is busy. Change the last line of app.py:
+  app.run(debug=True, port=5001)
+  Then go to http://127.0.0.1:5001

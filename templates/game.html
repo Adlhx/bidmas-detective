@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BIDMAS Detective — Play</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  /* ── GAME LAYOUT ── */
+  .game-wrap { max-width: 560px; margin: 0 auto; padding: 1.5rem 1rem 2rem; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ── START SCREEN ── */
+  .hero { text-align: center; margin-bottom: 1.75rem; }
+  .hero-icon { width: 76px; height: 76px; background: var(--blue); border-radius: 20px; font-size: 38px; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; }
+  .hero-title { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; }
+  .hero-sub { font-size: 13px; color: var(--muted); font-family: var(--mono); margin-top: 6px; }
+  .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1.25rem; }
+  .stat-box { background: var(--bg); border-radius: 10px; padding: 12px 14px; text-align: center; }
+  .stat-val { font-size: 22px; font-weight: 700; color: #60a5fa; font-family: var(--mono); }
+  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .diff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1.25rem; }
+  .diff-opt {
+    padding: 12px 8px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--muted); font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: var(--display); text-align: center; transition: all 0.15s;
+  }
+  .diff-opt .di { font-size: 22px; display: block; margin-bottom: 4px; }
+  .diff-opt .dt { font-size: 10px; font-family: var(--mono); color: var(--subtle); margin-top: 3px; display: block; }
+  .diff-opt.sel { border-color: var(--blue); background: #0c1a2e; color: #60a5fa; }
+  .diff-opt.sel .dt { color: #3b82f6; }
+
+  /* ── GAME HEADER ── */
+  .g-header {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 14px; margin-bottom: 12px;
+  }
+  .g-score { font-size: 18px; font-weight: 700; font-family: var(--mono); color: #60a5fa; }
+  .g-score-lbl { font-size: 11px; color: var(--muted); }
+  .g-qnum { font-size: 12px; color: var(--muted); font-family: var(--mono); text-align: center; }
+  .g-timer { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .timer-circle { width: 44px; height: 44px; position: relative; flex-shrink: 0; }
+  .timer-circle svg { transform: rotate(-90deg); }
+  .timer-circle circle { fill: none; stroke: var(--border); stroke-width: 3; }
+  .timer-circle .prog { stroke: var(--blue); stroke-width: 3; stroke-dasharray: 100; stroke-linecap: round; transition: stroke-dashoffset 0.9s linear, stroke 0.3s; }
+  .timer-num { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 13px; font-weight: 700; font-family: var(--mono); }
+
+  /* ── PROGRESS DOTS ── */
+  .q-dots { display: flex; gap: 4px; margin-bottom: 12px; }
+  .q-dot { flex: 1; height: 4px; border-radius: 2px; background: var(--border); transition: background 0.2s; }
+  .q-dot.done { background: var(--blue); }
+  .q-dot.cur { background: #60a5fa; }
+
+  /* ── CASE FILE ── */
+  .case-file { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; margin-bottom: 12px; }
+  .case-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .case-lbl { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .equation { font-size: 30px; font-weight: 700; font-family: var(--mono); letter-spacing: 0.02em; margin: 8px 0 6px; color: var(--text); }
+  .q-prompt { font-size: 13px; color: var(--muted); }
+
+  /* ── ANSWER BUTTONS ── */
+  .answers { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .ans-btn {
+    padding: 13px 16px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--card); font-size: 16px; font-family: var(--mono); font-weight: 600;
+    color: var(--text); cursor: pointer; text-align: left; transition: all 0.15s;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .ans-btn .ans-letter { width: 26px; height: 26px; border-radius: 6px; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--muted); flex-shrink: 0; }
+  .ans-btn:hover:not(:disabled) { background: var(--card2); border-color: #374151; }
+  .ans-btn.correct { background: #0f2d1a; border-color: var(--green); color: #86efac; }
+  .ans-btn.correct .ans-letter { background: var(--green); color: #fff; }
+  .ans-btn.wrong { background: #2d0f0f; border-color: var(--red); color: #fca5a5; }
+  .ans-btn.wrong .ans-letter { background: var(--red); color: #fff; }
+  .ans-btn.reveal { background: #0c1a2e; border-color: var(--blue); color: #93c5fd; }
+  .ans-btn.reveal .ans-letter { background: var(--blue); color: #fff; }
+  .ans-btn:disabled { cursor: default; opacity: 0.85; }
+
+  /* ── FEEDBACK ── */
+  .feedback { border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.6; margin-bottom: 12px; display: none; }
+  .feedback.show { display: block; }
+  .feedback.ok { background: #0f2d1a; border: 1px solid var(--green); color: #a7f3d0; }
+  .feedback.bad { background: #2d0f0f; border: 1px solid var(--red); color: #fca5a5; }
+  .feedback .fb-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+
+  /* ── TIP SCREEN ── */
+  .tip-screen { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; margin-bottom: 12px; }
+  .nb-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .nb-icon { width: 42px; height: 42px; background: #0c1a2e; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .nb-title { font-size: 15px; font-weight: 700; }
+  .nb-sub { font-size: 12px; color: var(--muted); }
+  .tip-text { font-size: 14px; line-height: 1.7; color: var(--text); margin-bottom: 16px; padding: 12px; background: var(--bg); border-radius: 8px; }
+  .strength-wrap { margin-bottom: 14px; }
+  .strength-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 8px; }
+  .strength-bars { display: flex; flex-direction: column; gap: 6px; }
+  .sb-row { display: flex; align-items: center; gap: 8px; }
+  .sb-bar { height: 8px; border-radius: 4px; flex: 0 0 60px; }
+  .sb-lbl { font-size: 12px; font-family: var(--mono); color: var(--muted); }
+
+  /* ── END SCREEN ── */
+  .end-hero { text-align: center; margin-bottom: 1.5rem; }
+  .end-badge { font-size: 64px; line-height: 1; margin-bottom: 10px; }
+  .end-title { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  .end-sub { font-size: 13px; color: var(--muted); font-family: var(--mono); margin-top: 6px; line-height: 1.6; }
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1.25rem; }
+  .result-box { background: var(--bg); border-radius: 10px; padding: 14px 8px; text-align: center; }
+  .result-val { font-size: 24px; font-weight: 700; font-family: var(--mono); color: #60a5fa; }
+  .result-lbl { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .saving-msg { text-align: center; font-size: 13px; color: var(--muted); font-family: var(--mono); margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a href="/game" class="nav-brand"><span>🕵️</span> BIDMAS Detective</a>
+  <div class="nav-right">
+    <div class="nav-stat">Best: <b id="nav-best">{{ best_score }}</b> &nbsp;|&nbsp; Plays: <b>{{ total_plays }}</b></div>
+    <div class="nav-links">
+      <a href="/game" class="nav-link active">Play</a>
+      <a href="/leaderboard" class="nav-link">Leaderboard</a>
+      <a href="/logout" class="nav-link danger">Logout</a>
+    </div>
+  </div>
+</nav>
+
+<div class="game-wrap">
+
+<!-- ══════════════ START SCREEN ══════════════ -->
+<div id="screen-start" class="screen active">
+  <div class="hero">
+    <div class="hero-icon">🕵️</div>
+    <div class="hero-title">Code Breaker</div>
+    <div class="hero-sub">Welcome back, Agent {{ username }}</div>
+  </div>
+  <div class="card">
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val">{{ best_score }}</div>
+        <div class="stat-lbl">Your best score</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">{{ total_plays }}</div>
+        <div class="stat-lbl">Missions played</div>
+      </div>
+    </div>
+    <div class="section-label">Choose difficulty</div>
+    <div class="diff-grid">
+      <button class="diff-opt sel" onclick="pickDiff('easy',this)">
+        <span class="di">🟢</span>Easy<span class="dt">20 sec / Q</span>
+      </button>
+      <button class="diff-opt" onclick="pickDiff('medium',this)">
+        <span class="di">🟡</span>Medium<span class="dt">15 sec / Q</span>
+      </button>
+      <button class="diff-opt" onclick="pickDiff('hard',this)">
+        <span class="di">🔴</span>Hard<span class="dt">10 sec / Q</span>
+      </button>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="startGame()">Start mission →</button>
+  </div>
+</div>
+
+<!-- ══════════════ GAME SCREEN ══════════════ -->
+<div id="screen-game" class="screen">
+  <div class="g-header">
+    <div>
+      <div class="g-score-lbl">Score</div>
+      <div class="g-score" id="g-score">0</div>
+    </div>
+    <div class="g-qnum" id="g-qnum">Q 1 / 10</div>
+    <div class="g-timer">
+      <div class="timer-circle">
+        <svg width="44" height="44" viewBox="0 0 44 44">
+          <circle cx="22" cy="22" r="18"/>
+          <circle class="prog" id="timer-prog" cx="22" cy="22" r="18" style="stroke-dashoffset:0"/>
+        </svg>
+        <div class="timer-num" id="timer-num">20</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="q-dots" id="q-dots"></div>
+
+  <div class="case-file">
+    <div class="case-top">
+      <span class="case-lbl">Case file</span>
+      <span class="badge-pill" id="diff-badge">Easy</span>
+    </div>
+    <div class="equation" id="equation">3 + 4 × 2 = ?</div>
+    <div class="q-prompt">Which operation should you do <strong>first</strong>?</div>
+  </div>
+
+  <div class="answers" id="answers"></div>
+  <div class="feedback" id="feedback"></div>
+  <button class="btn btn-primary btn-full" id="next-btn" style="display:none" onclick="nextQ()">Next clue →</button>
+</div>
+
+<!-- ══════════════ TIP SCREEN ══════════════ -->
+<div id="screen-tip" class="screen">
+  <div class="tip-screen">
+    <div class="nb-header">
+      <div class="nb-icon">📓</div>
+      <div><div class="nb-title">Detective's Notebook</div><div class="nb-sub">Password safety tip</div></div>
+    </div>
+    <div class="tip-text" id="tip-text"></div>
+    <div class="strength-wrap" id="strength-wrap" style="display:none">
+      <div class="strength-label">Password strength examples</div>
+      <div class="strength-bars" id="strength-bars"></div>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="dismissTip()">Got it — continue mission →</button>
+  </div>
+</div>
+
+<!-- ══════════════ BONUS SCREEN ══════════════ -->
+<div id="screen-bonus" class="screen">
+  <div class="g-header">
+    <div>
+      <div class="g-score-lbl">Score</div>
+      <div class="g-score" id="b-score">0</div>
+    </div>
+    <div class="g-qnum">🔐 Bonus round</div>
+    <div class="g-qnum" id="b-qnum">Q 1 / 3</div>
+  </div>
+  <div class="card" style="margin-bottom:12px">
+    <div class="nb-header">
+      <div class="nb-icon">🔐</div>
+      <div><div class="nb-title">Password safety bonus</div><div class="nb-sub">+25 pts each correct answer</div></div>
+    </div>
+    <div style="font-size:14px;line-height:1.7;margin-bottom:14px;color:var(--text)" id="bonus-q"></div>
+    <div class="answers" id="bonus-answers"></div>
+    <div class="feedback" id="bonus-feedback"></div>
+    <button class="btn btn-primary btn-full" id="bonus-next" style="display:none" onclick="nextBonus()">Next →</button>
+  </div>
+</div>
+
+<!-- ══════════════ END SCREEN ══════════════ -->
+<div id="screen-end" class="screen">
+  <div class="card">
+    <div class="end-hero">
+      <div class="end-badge" id="end-badge">🎖️</div>
+      <div class="end-title" id="end-title">Mission complete!</div>
+      <div class="end-sub" id="end-sub"></div>
+    </div>
+    <div class="result-grid">
+      <div class="result-box"><div class="result-val" id="r-score">0</div><div class="result-lbl">Total score</div></div>
+      <div class="result-box"><div class="result-val" id="r-bidmas">0/10</div><div class="result-lbl">BIDMAS correct</div></div>
+      <div class="result-box"><div class="result-val" id="r-cyber">0/3</div><div class="result-lbl">Cyber correct</div></div>
+    </div>
+    <div class="saving-msg" id="saving-msg">💾 Saving score...</div>
+    <button class="btn btn-primary btn-full" style="margin-bottom:8px" onclick="resetGame()">Play again</button>
+    <a href="/leaderboard" class="btn btn-ghost btn-full">View leaderboard</a>
+  </div>
+</div>
+
+</div><!-- /game-wrap -->
+
+<script>
+// ═══════════════════════════════════════════
+//  QUESTIONS DATA
+// ═══════════════════════════════════════════
+const QUESTIONS = [
+  { eq:'3 + 4 × 2',       answer:'×',           options:['×','+','−'],          explain:'Multiplication (×) comes before addition (+) in BIDMAS.',                       diff:'easy'   },
+  { eq:'10 − 2 × 3',      answer:'×',           options:['−','×','÷'],           explain:'Multiplication (×) comes before subtraction (−).',                              diff:'easy'   },
+  { eq:'5 × 2 + 3',       answer:'×',           options:['+','×','−'],           explain:'Multiplication (×) comes before addition (+).',                                 diff:'easy'   },
+  { eq:'8 ÷ 2 + 6',       answer:'÷',           options:['÷','+','×'],           explain:'Division (÷) and multiplication come before addition and subtraction.',         diff:'easy'   },
+  { eq:'(3 + 4) × 2',     answer:'( ) Brackets',options:['×','( ) Brackets','−'],explain:'Brackets come FIRST in BIDMAS — always solve what is inside them first!',      diff:'medium' },
+  { eq:'10 − (2 + 3)',     answer:'( ) Brackets',options:['−','×','( ) Brackets'],explain:'Brackets first: (2+3) = 5, then 10 − 5 = 5.',                                 diff:'medium' },
+  { eq:'2 × (5 + 1) − 3', answer:'( ) Brackets',options:['×','( ) Brackets','−'],explain:'Brackets first: (5+1)=6, then 2×6=12, then 12−3=9.',                          diff:'medium' },
+  { eq:'2³ + 4 × 3',      answer:'2³ Indices',  options:['×','2³ Indices','+'],  explain:'Indices (powers) come after Brackets but BEFORE × and +. So 2³=8 first.',     diff:'hard'   },
+  { eq:'(2 + 3)² − 10',   answer:'( ) Brackets',options:['( ) Brackets','²','−'],explain:'Brackets first: (2+3)=5, then index 5²=25, then 25−10=15.',                   diff:'hard'   },
+  { eq:'3 × 2² + (8−6)',  answer:'( ) Brackets',options:['( ) Brackets','×','²'],explain:'Brackets first: (8−6)=2, then 2²=4, then 3×4=12, then 12+2=14.',             diff:'hard'   },
+];
+
+const TIPS = [
+  {
+    text: 'A strong password has at least 12 characters and mixes uppercase letters, lowercase letters, numbers, and symbols. "Tr0ut!River&Bike" is MUCH stronger than "password123" — even though both are easy to remember.',
+    bars: [
+      { c:'#E24B4A', l:'password123 — Weak (common word + numbers)' },
+      { c:'#EF9F27', l:'MyDog2014 — Medium (personal info, no symbols)' },
+      { c:'#639922', l:'Tr0ut!River&Bike — Strong (long, mixed, random)' },
+    ]
+  },
+  {
+    text: 'Never share your password — not even with your best friend or a family member. A trustworthy website will NEVER ask you to type your password into a chat or email message.',
+    bars: []
+  },
+  {
+    text: 'Before typing your password anywhere, always check the website address (URL) at the top of your browser. Fake websites copy real ones to steal your password — if the address looks even slightly wrong, close the tab!',
+    bars: []
+  },
+];
+
+const BONUS = [
+  {
+    q: 'Which of these is the strongest password?',
+    opts: ['password123', 'MyDog2014', 'Tr0ut!River&Bike'],
+    correct: 2,
+    why: '"Tr0ut!River&Bike" is strongest — it has 16 characters, mixes uppercase, lowercase, numbers, and symbols, and doesn\'t use any real dictionary words.'
+  },
+  {
+    q: 'Your best friend asks for your password so they can help you log in. What should you do?',
+    opts: ['Tell them — they are trustworthy', 'Say no — never share a password', 'Write it down on paper for them'],
+    correct: 1,
+    why: 'You should NEVER share your password, even with people you trust completely. Sharing passwords is always a security risk — even a trusted person could accidentally give it away.'
+  },
+  {
+    q: 'A website pops up saying "For security, please re-enter your password." What is the FIRST thing you should do?',
+    opts: ['Type it in quickly so the session does not expire', 'Check the website address (URL) carefully', 'Ask a friend sitting next to you'],
+    correct: 1,
+    why: 'Always check the URL first. Fake "phishing" websites copy real ones exactly — the only difference is the address. If the URL looks wrong or strange, close the tab immediately.'
+  },
+];
+
+// ═══════════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════════
+let G = {};
+
+function pickDiff(d, btn) {
+  document.querySelectorAll('.diff-opt').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  G.difficulty = d;
+}
+
+function startGame() {
+  const timeMap = { easy: 20, medium: 15, hard: 10 };
+  G = {
+    difficulty: G.difficulty || 'easy',
+    timeLimit:  timeMap[G.difficulty || 'easy'],
+    score: 0, qIndex: 0, correct: 0, cyberCorrect: 0,
+    tipShown: [false, false, false],
+    bonusIndex: 0,
+    timerInterval: null, timeLeft: 0
+  };
+  document.getElementById('g-score').textContent = '0';
+  buildDots();
+  showScreen('screen-game');
+  loadQ();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function buildDots() {
+  const el = document.getElementById('q-dots');
+  el.innerHTML = '';
+  for (let i = 0; i < 10; i++) {
+    const d = document.createElement('div');
+    d.className = 'q-dot' + (i === 0 ? ' cur' : '');
+    d.id = 'dot-' + i;
+    el.appendChild(d);
+  }
+}
+
+function updateDots(idx) {
+  for (let i = 0; i < 10; i++) {
+    const d = document.getElementById('dot-' + i);
+    if (!d) continue;
+    d.className = 'q-dot' + (i < idx ? ' done' : i === idx ? ' cur' : '');
+  }
+}
+
+// ═══════════════════════════════════════════
+//  QUESTION FLOW
+// ═══════════════════════════════════════════
+function loadQ() {
+  // Show tip at Q5 (index 5) and Q10 would be after all — but we only have 2 tips mid-game
+  const tipTriggers = [5]; // show tip after Q5
+  if (tipTriggers.includes(G.qIndex) && !G.tipShown[0]) {
+    G.tipShown[0] = true;
+    showTip(0);
+    return;
+  }
+  if (G.qIndex === 8 && !G.tipShown[1]) {
+    G.tipShown[1] = true;
+    showTip(1);
+    return;
+  }
+  if (G.qIndex >= 10) {
+    startBonus();
+    return;
+  }
+
+  const q = QUESTIONS[G.qIndex];
+  document.getElementById('g-qnum').textContent = 'Q ' + (G.qIndex + 1) + ' / 10';
+  document.getElementById('equation').textContent = q.eq + ' = ?';
+
+  const badge = document.getElementById('diff-badge');
+  badge.className = 'badge-pill badge-' + q.diff;
+  badge.textContent = q.diff.charAt(0).toUpperCase() + q.diff.slice(1);
+
+  // Build answer buttons (shuffled)
+  const ans = document.getElementById('answers');
+  ans.innerHTML = '';
+  const letters = ['A', 'B', 'C'];
+  const shuffled = [...q.options].sort(() => Math.random() - 0.5);
+  shuffled.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.className = 'ans-btn';
+    b.innerHTML = '<span class="ans-letter">' + letters[i] + '</span>' + opt;
+    b.onclick = () => checkAnswer(opt, q, b);
+    ans.appendChild(b);
+  });
+
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('next-btn').style.display = 'none';
+  updateDots(G.qIndex);
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(G.timerInterval);
+  G.timeLeft = G.timeLimit;
+  updateTimerUI(G.timeLeft);
+  G.timerInterval = setInterval(() => {
+    G.timeLeft--;
+    updateTimerUI(G.timeLeft);
+    if (G.timeLeft <= 0) {
+      clearInterval(G.timerInterval);
+      timeUp();
+    }
+  }, 1000);
+}
+
+function updateTimerUI(t) {
+  document.getElementById('timer-num').textContent = t;
+  const prog = document.getElementById('timer-prog');
+  const pct = t / G.timeLimit;
+  prog.style.strokeDashoffset = Math.round((1 - pct) * 100);
+  prog.style.stroke = t <= 5 ? '#E24B4A' : t <= Math.floor(G.timeLimit * 0.4) ? '#EF9F27' : '#185FA5';
+}
+
+function timeUp() {
+  disableAnswers();
+  revealCorrect(QUESTIONS[G.qIndex]);
+  showFeedback(false, "⏱ Time's up! The correct answer was: <strong>" + QUESTIONS[G.qIndex].answer + "</strong><br>" + QUESTIONS[G.qIndex].explain);
+}
+
+function checkAnswer(chosen, q, btn) {
+  clearInterval(G.timerInterval);
+  disableAnswers();
+  const isFast = G.timeLeft > Math.floor(G.timeLimit * 0.4);
+  if (chosen === q.answer) {
+    const pts = isFast ? 100 : 50;
+    G.score += pts;
+    G.correct++;
+    document.getElementById('g-score').textContent = G.score;
+    btn.classList.add('correct');
+    showFeedback(true, '✅ Correct! +' + pts + ' pts (' + (isFast ? 'fast' : 'steady') + ')<br><span style="opacity:0.8">' + q.explain + '</span>');
+  } else {
+    btn.classList.add('wrong');
+    revealCorrect(q);
+    showFeedback(false, '❌ Not quite — 0 pts<br><span style="opacity:0.8">' + q.explain + '</span>');
+  }
+  document.getElementById('next-btn').style.display = 'block';
+}
+
+function revealCorrect(q) {
+  document.querySelectorAll('#answers .ans-btn').forEach(b => {
+    if (b.textContent.replace(/^[A-C]/, '').trim() === q.answer) b.classList.add('reveal');
+  });
+}
+
+function disableAnswers(prefix) {
+  const container = prefix ? prefix + '-answers' : 'answers';
+  document.querySelectorAll('#' + container + ' .ans-btn').forEach(b => b.disabled = true);
+}
+
+function showFeedback(ok, html) {
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback show ' + (ok ? 'ok' : 'bad');
+  fb.innerHTML = html;
+}
+
+function nextQ() {
+  G.qIndex++;
+  loadQ();
+}
+
+// ═══════════════════════════════════════════
+//  TIP SCREEN
+// ═══════════════════════════════════════════
+function showTip(idx) {
+  const tip = TIPS[idx];
+  document.getElementById('tip-text').textContent = tip.text;
+  const sw = document.getElementById('strength-wrap');
+  const sb = document.getElementById('strength-bars');
+  if (tip.bars && tip.bars.length) {
+    sw.style.display = 'block';
+    sb.innerHTML = tip.bars.map(b =>
+      '<div class="sb-row"><div class="sb-bar" style="background:' + b.c + '"></div><div class="sb-lbl">' + b.l + '</div></div>'
+    ).join('');
+  } else {
+    sw.style.display = 'none';
+  }
+  showScreen('screen-tip');
+}
+
+function dismissTip() {
+  showScreen('screen-game');
+  loadQ();
+}
+
+// ═══════════════════════════════════════════
+//  BONUS ROUND
+// ═══════════════════════════════════════════
+function startBonus() {
+  // Show tip #2 before bonus if not shown
+  if (!G.tipShown[2]) {
+    G.tipShown[2] = true;
+    G.afterTip = 'bonus';
+    showTip(2);
+    return;
+  }
+  G.bonusIndex = 0;
+  document.getElementById('b-score').textContent = G.score;
+  showScreen('screen-bonus');
+  loadBonus();
+}
+
+function loadBonus() {
+  if (G.bonusIndex >= BONUS.length) { showEnd(); return; }
+  const bq = BONUS[G.bonusIndex];
+  document.getElementById('b-qnum').textContent = 'Q ' + (G.bonusIndex + 1) + ' / 3';
+  document.getElementById('bonus-q').textContent = bq.q;
+  document.getElementById('b-score').textContent = G.score;
+
+  const ba = document.getElementById('bonus-answers');
+  ba.innerHTML = '';
+  const letters = ['A', 'B', 'C'];
+  bq.opts.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.className = 'ans-btn';
+    b.innerHTML = '<span class="ans-letter">' + letters[i] + '</span>' + opt;
+    b.onclick = () => checkBonus(i, bq, b);
+    ba.appendChild(b);
+  });
+
+  document.getElementById('bonus-feedback').className = 'feedback';
+  document.getElementById('bonus-next').style.display = 'none';
+}
+
+function checkBonus(chosen, bq, btn) {
+  document.querySelectorAll('#bonus-answers .ans-btn').forEach(b => b.disabled = true);
+  const fb = document.getElementById('bonus-feedback');
+  if (chosen === bq.correct) {
+    G.score += 25;
+    G.cyberCorrect++;
+    document.getElementById('b-score').textContent = G.score;
+    btn.classList.add('correct');
+    fb.className = 'feedback show ok';
+    fb.innerHTML = '✅ Correct! +25 pts<br><span style="opacity:0.8">' + bq.why + '</span>';
+  } else {
+    btn.classList.add('wrong');
+    document.querySelectorAll('#bonus-answers .ans-btn')[bq.correct].classList.add('reveal');
+    fb.className = 'feedback show bad';
+    fb.innerHTML = '❌ Not quite — 0 pts<br><span style="opacity:0.8">' + bq.why + '</span>';
+  }
+  const nb = document.getElementById('bonus-next');
+  nb.style.display = 'block';
+  nb.textContent = G.bonusIndex < BONUS.length - 1 ? 'Next →' : 'See results →';
+}
+
+function nextBonus() {
+  G.bonusIndex++;
+  loadBonus();
+}
+
+// Override dismissTip to handle bonus routing
+const _origDismiss = dismissTip;
+window.dismissTip = function() {
+  if (G.afterTip === 'bonus') {
+    G.afterTip = null;
+    G.bonusIndex = 0;
+    document.getElementById('b-score').textContent = G.score;
+    showScreen('screen-bonus');
+    loadBonus();
+  } else {
+    showScreen('screen-game');
+    loadQ();
+  }
+};
+
+// ═══════════════════════════════════════════
+//  END SCREEN + SAVE SCORE
+// ═══════════════════════════════════════════
+function showEnd() {
+  const hasBadge = G.score >= 500 && G.cyberCorrect >= 2;
+  document.getElementById('end-badge').textContent = hasBadge ? '🏆' : '🎖️';
+  document.getElementById('end-title').textContent = hasBadge
+    ? 'Master Code-Breaker Unlocked!'
+    : 'Mission Complete!';
+  document.getElementById('end-sub').textContent = hasBadge
+    ? 'Outstanding work! You scored ' + G.score + ' pts and aced the password bonus round.'
+    : 'Score: ' + G.score + ' pts. Get 500+ pts AND 2+ cyber answers correct to unlock the Master Code-Breaker badge!';
+
+  document.getElementById('r-score').textContent  = G.score;
+  document.getElementById('r-bidmas').textContent = G.correct + '/10';
+  document.getElementById('r-cyber').textContent  = G.cyberCorrect + '/3';
+  showScreen('screen-end');
+
+  // Save to server
+  fetch('/save_score', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      score: G.score,
+      bidmas_correct: G.correct,
+      cyber_correct: G.cyberCorrect,
+      difficulty: G.difficulty
+    })
+  })
+  .then(r => r.json())
+  .then(data => {
+    document.getElementById('saving-msg').textContent = data.ok ? '✅ Score saved!' : '⚠ Could not save score.';
+    // Update nav best score
+    const best = parseInt(document.getElementById('nav-best').textContent) || 0;
+    if (G.score > best) document.getElementById('nav-best').textContent = G.score;
+  })
+  .catch(() => { document.getElementById('saving-msg').textContent = '⚠ Could not save score.'; });
+}
+
+function resetGame() {
+  clearInterval(G.timerInterval);
+  G = { difficulty: G.difficulty };
+  document.querySelectorAll('.diff-opt').forEach(b => b.classList.remove('sel'));
+  document.querySelector('.diff-opt').classList.add('sel');
+  showScreen('screen-start');
+}
+</script>
+</body>
+</html>

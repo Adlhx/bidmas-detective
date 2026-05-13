@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BIDMAS Detective — Login</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  body { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1.5rem; }
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(24,95,165,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(24,95,165,0.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+  .container { position: relative; z-index: 1; width: 100%; max-width: 400px; }
+  .brand { text-align: center; margin-bottom: 2rem; }
+  .brand-icon {
+    width: 68px; height: 68px; background: var(--blue); border-radius: 18px;
+    font-size: 34px; display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 14px;
+  }
+  .brand-title { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; }
+  .brand-sub { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 4px; }
+  .features {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 1rem;
+  }
+  .feat {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+  }
+  .feat-icon { font-size: 20px; margin-bottom: 4px; }
+  .feat-name { font-size: 12px; font-weight: 600; color: var(--text); }
+  .feat-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="container">
+
+  <div class="brand">
+    <div class="brand-icon">🕵️</div>
+    <div class="brand-title">BIDMAS Detective</div>
+    <div class="brand-sub">Code Breaker Edition · Year 5/6</div>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem">
+    <div class="tabs">
+      <button class="tab-btn {% if not show_reg %}active{% endif %}" onclick="switchTab('login',this)">Sign in</button>
+      <button class="tab-btn {% if show_reg %}active{% endif %}" onclick="switchTab('reg',this)">Create account</button>
+    </div>
+
+    <!-- LOGIN PANEL -->
+    <div id="panel-login" {% if show_reg %}style="display:none"{% endif %}>
+      {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+      {% if success %}<div class="alert alert-success">{{ success }}</div>{% endif %}
+      <form method="POST" action="/login">
+        <div class="field">
+          <label>Agent name</label>
+          <input type="text" name="username" placeholder="Enter your username" required autocomplete="username">
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" name="password" placeholder="••••••••" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" style="margin-top:4px">Start mission →</button>
+      </form>
+    </div>
+
+    <!-- REGISTER PANEL -->
+    <div id="panel-reg" {% if not show_reg %}style="display:none"{% endif %}>
+      {% if reg_error %}<div class="alert alert-error">{{ reg_error }}</div>{% endif %}
+      <form method="POST" action="/register">
+        <div class="field">
+          <label>Choose agent name</label>
+          <input type="text" name="username" placeholder="Min. 3 characters" required minlength="3">
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" name="password" placeholder="Min. 6 characters" required minlength="6">
+        </div>
+        <div class="field">
+          <label>Confirm password</label>
+          <input type="password" name="confirm" placeholder="Repeat password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" style="margin-top:4px">Create account →</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="features">
+    <div class="feat"><div class="feat-icon">🧮</div><div class="feat-name">10 BIDMAS questions</div><div class="feat-sub">3 difficulty levels</div></div>
+    <div class="feat"><div class="feat-icon">🔐</div><div class="feat-name">Password safety</div><div class="feat-sub">Cyber bonus round</div></div>
+    <div class="feat"><div class="feat-icon">🏆</div><div class="feat-name">Leaderboard</div><div class="feat-sub">Beat your classmates</div></div>
+    <div class="feat"><div class="feat-icon">🎖️</div><div class="feat-name">Badge unlock</div><div class="feat-sub">Score 500+ to earn it</div></div>
+  </div>
+</div>
+
+<script>
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-login').style.display = id === 'login' ? '' : 'none';
+  document.getElementById('panel-reg').style.display   = id === 'reg'   ? '' : 'none';
+}
+</script>
+</body>
+</html>

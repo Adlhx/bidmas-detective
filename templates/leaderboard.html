@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BIDMAS Detective — Leaderboard</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .rank-1 td:first-child { color: #fbbf24; }
+  .rank-2 td:first-child { color: #d1d5db; }
+  .rank-3 td:first-child { color: #d97706; }
+  .me td { background: #0c1a2e !important; }
+  .me td:first-child { color: #60a5fa; }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a href="/game" class="nav-brand"><span>🕵️</span> BIDMAS Detective</a>
+  <div class="nav-right">
+    <div class="nav-links">
+      <a href="/game" class="nav-link">Play</a>
+      <a href="/leaderboard" class="nav-link active">Leaderboard</a>
+      <a href="/logout" class="nav-link danger">Logout</a>
+    </div>
+  </div>
+</nav>
+
+<div class="page">
+
+  <div class="section-label">🏆 Top agents — all time</div>
+  <div class="card" style="padding:0;overflow:hidden;margin-bottom:1.5rem">
+    {% if top %}
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Agent</th>
+          <th>Best score</th>
+          <th>Missions</th>
+          <th>Badges</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in top %}
+        <tr class="
+          {% if loop.index == 1 %}rank-1{% elif loop.index == 2 %}rank-2{% elif loop.index == 3 %}rank-3{% endif %}
+          {% if row.username == username %}me{% endif %}
+        ">
+          <td class="rank">
+            {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% elif loop.index == 3 %}🥉{% else %}{{ loop.index }}{% endif %}
+          </td>
+          <td>{{ row.username }}{% if row.username == username %} <span style="font-size:11px;color:#60a5fa">(you)</span>{% endif %}</td>
+          <td class="score-val">{{ row.best }}</td>
+          <td class="mono muted">{{ row.plays }}</td>
+          <td>{% if row.badges and row.badges > 0 %}🏆 × {{ row.badges }}{% else %}<span class="muted">—</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="padding:2rem;text-align:center;color:var(--muted)">No scores yet — be the first to play!</div>
+    {% endif %}
+  </div>
+
+  <div class="section-label">📋 Your last 5 missions</div>
+  <div class="card" style="padding:0;overflow:hidden;margin-bottom:1.5rem">
+    {% if mine %}
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>Score</th>
+          <th>Difficulty</th>
+          <th>BIDMAS</th>
+          <th>Cyber</th>
+          <th>Badge</th>
+          <th>Played</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in mine %}
+        <tr>
+          <td class="score-val">{{ s.score }}</td>
+          <td><span class="badge-pill badge-{{ s.difficulty }}">{{ s.difficulty.capitalize() }}</span></td>
+          <td class="mono">{{ s.bidmas_correct }}/10</td>
+          <td class="mono">{{ s.cyber_correct }}/3</td>
+          <td>{% if s.badge %}🏆{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="muted mono" style="font-size:11px">{{ s.played_at[:16] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="padding:2rem;text-align:center;color:var(--muted)">You haven't played yet — <a href="/game" style="color:#60a5fa">start a mission!</a></div>
+    {% endif %}
+  </div>
+
+  <a href="/game" class="btn btn-primary btn-full">▶ Play again</a>
+
+</div>
+</body>
+</html>
